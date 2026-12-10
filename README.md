@@ -1,5 +1,6 @@
 # LIFE-LINK
 ### Smart Blood Donation & Emergency Blood Bank Management System
+<img width="2157" height="1377" alt="Screenshot 2026-12-09 091001" src="https://github.com/user-attachments/assets/5398c3d6-0e59-4f2a-9063-14be145a17e8" />
 
 A Java Swing + MySQL desktop application that connects voluntary blood donors, blood banks and hospitals.
 It supports **UN SDG 3** (Good Health and Well-being: faster emergency response) and **UN SDG 12**
