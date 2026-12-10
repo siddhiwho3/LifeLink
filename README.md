@@ -167,34 +167,7 @@ against configurable thresholds; expiry management (automatic EXPIRED marking, 7
 donor availability with consent; an emergency priority queue; in-app notifications; audit logs; reports exported as
 CSV or TXT.
 
-## 6. Java concepts and where they are used
-
-| Concept | Where (class → what to point at) |
-|---|---|
-| **Classes & objects** | `model.*` (`Donor`, `BloodUnit`, `BloodRequest` …), services, controllers, UI components |
-| **Inheritance** | `User` → `Donor`, `HospitalStaff`, `Admin`; `LifeLinkException` → 9 custom exceptions; `BaseController` → 8 controllers; `BasePanel` → 19 screens; `PublicPage` → public pages; `RoundedPanel` → `StatCard`, `BloodGroupCard` |
-| **Abstract class** | `model.User` (abstract `getAccessibleFeatures()`, `getDashboardTitle()`); `ui.dashboard.BasePanel`; `controller.BaseController` |
-| **Method overriding** | `getAccessibleFeatures`, `getDashboardTitle`, `getRoleDescription` in `Donor`/`HospitalStaff`/`Admin`; `Admin.hasPermission()` always returns true; `paintComponent` in every custom component; `compareTo` in `BloodRequest`, `MatchResult` |
-| **Interfaces** | `Authenticatable` (implemented by `User`), `ReportGenerator` (6 inner classes in `ReportService`), `InventoryOperations` (`InventoryManager`), `Refreshable` (all pages), `RowMapper<T>`, `Comparable` |
-| **Runtime polymorphism** | `DashboardShell` builds the sidebar from a `User` reference (`user.getAccessibleFeatures()`); `UserDAO.mapUser()` returns a `Donor`, `HospitalStaff` or `Admin` as `User`; `ReportService.generate()` calls `generators.get(type).generate()`; `BaseController.requirePermission()` |
-| **Method overloading** | `DonorService.searchDonors(BloodGroup)`, `(BloodGroup, String city)`, `(int donorId)`, `(String keyword)`; `InventoryManager.addUnit(BloodUnit)` / `addUnit(Connection, BloodUnit)`; `getExpiringUnits(int)` / `(int, Integer)`; `DBHelper.query/update/insert` with and without a `Connection`; `DateUtil.format(LocalDate/LocalDateTime)` |
-| **Encapsulation** | private fields + getters/setters in every model; `BloodRequest.getMaskedContact()` hides raw data |
-| **static** | `BloodUnit.unitsCreatedThisSession` (synchronized static counter); `Session` (static current user + `loginCount`); `NotificationService.GENERATED` (AtomicInteger); singletons `InventoryManager.getInstance()`, `EmergencyNotificationProcessor.getInstance()`; `DBConnection` static initialiser |
-| **final** | `AppConfig` (final class, final constants); `Donor.MIN_AGE/MAX_AGE`; `User.role` (final field); utility classes are `final` with private constructors |
-| **ArrayList** | DAO results; `DonorService.searchDonors(String)` builds an `ArrayList<Donor>`; donation records |
-| **HashMap** | `InventoryManager.stockCache` (`HashMap<BloodGroup,Integer>`); `BloodBankDAO.findAllWithStock` (`HashMap<Integer,BloodBank>`); `EnumMap`/`LinkedHashMap` for charts |
-| **HashSet** | `ExpiryMonitor.alertedUnitIds`, `lowStockAlerted`; `EmergencyNotificationProcessor.processedIds`; unique donors in `DonationsPanel` |
-| **Iterator** | `DonorService.searchDonors(String)`; `CollectionUtils.filter` / `removeIf` (`Iterator.remove()`) |
-| **Generics** | `GenericTableModel<T>`, `StyledTable<T>`, `ModernComboBox<T>`, `RowMapper<T>`, `DBHelper.query<T>()` / `inTransaction<T>()`, `AsyncTask.run<T>()`, `CollectionUtils.filter<T>()` / `countBy<T,K>()` |
-| **Enumerations** | `BloodGroup` (with compatibility logic), `RequestStatus` (`canTransitionTo` state machine), `UrgencyLevel` (priority), `DonationStatus`, `UnitStatus`, `AppointmentStatus`, `Role`, `Feature`, `ReportType`, `NotificationType`, `Gender` |
-| **Exception handling** | custom checked hierarchy under `exception/`; `InsufficientBloodInventoryException` carries the available count, so the UI offers a partial allocation; `DonorNotEligibleException` lists reasons; try-with-resources everywhere in JDBC; rollback in `DBHelper.inTransaction` |
-| **Multithreading** | `ExpiryMonitor extends Thread` (daemon, periodic: expiry, alerts, low stock); `EmergencyNotificationProcessor implements Runnable` with a `PriorityBlockingQueue` (producer/consumer); `AsyncTask` (SwingWorker) keeps the UI responsive; `synchronized` methods in `InventoryManager`, `volatile` flags, a synchronized `HashSet` |
-| **File handling** | `FileExporter` (`BufferedWriter` over `FileOutputStream`, UTF-8) for CSV/TXT reports and receipts; `BackupService` writes every table to CSV; `DBConnection` reads `db.properties` with a `BufferedInputStream` |
-| **String handling** | `StringUtils` (normalise/mask phone, mask e-mail, title case, CSV escape, padding); `Validator` (regex for e-mail, phone, name, username); keyword search in `DonorService` |
-| **Packages** | `model`, `controller`, `service`, `database`, `exception`, `interfaces`, `enums`, `ui`, `utilities` |
-| **JDBC** | `PreparedStatement` only (no string-built user input); generated keys; transactions; row locking |
-
-## 7. Security and validation
+## 6. Security and validation
 
 * Passwords use **PBKDF2-HMAC-SHA256**, a random 16-byte salt and 65,536 iterations, with a constant-time comparison (`PasswordUtil`).
 * E-mail, phone (10–15 digits), name, username, password strength, dates and quantities are validated (`Validator`, controllers).
@@ -204,17 +177,7 @@ CSV or TXT.
 * Privacy: public pages mask contact numbers and patient references; staff see donor phones only with the donor's consent; admin lists mask phone and e-mail; backups redact password hashes; questionnaire answers are never stored.
 * Every important action is written to `audit_logs`.
 
-## 8. Demo script for the viva (about 5 minutes)
-
-1. Launch the app. Show the home page: live stats, availability cards, the emergency section and the SDG footer.
-2. **Become a Donor**: fail the questionnaire (for example, a recent tattoo) to show `DonorNotEligibleException`. Then register successfully.
-3. Log in as `staff.pune`. In **Emergency Requests**, Critical requests are at the top of the priority queue. Double-click the pending O+ request from Riverside General Hospital to show smart matching, then allocate from your bank. Try the A− request too: if your bank is short, the partial-allocation prompt appears.
-4. **Donations**, then **Record donation** for `D-1`: a receipt is generated and inventory increases.
-5. **Inventory**: show the expiry banner, discard a unit and run the expiry check.
-6. Log in as `admin`. Show **Analytics** with date and group filters, then **Reports**: generate the wastage report and export it as CSV. Show **Audit Logs**, which record everything you just did.
-7. Run `SelfTest` to show the 34 automated checks.
-
-## 9. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | Fix |
 |---|---|
