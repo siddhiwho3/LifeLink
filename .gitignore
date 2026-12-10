@@ -1,0 +1,23 @@
+# Your real database password (copy config/db.properties.example to create this)
+config/db.properties
+
+# Compiled output
+target/
+out/
+*.class
+sources.txt
+
+# MySQL driver (see lib/README.txt) - not needed if you use Maven
+lib/*.jar
+
+# Files the app generates while running
+exports/
+backups/
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/

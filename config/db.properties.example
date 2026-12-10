@@ -1,0 +1,7 @@
+# LIFE-LINK database settings (TEMPLATE)
+# 1. Copy this file to config/db.properties
+# 2. Replace YOUR_MYSQL_PASSWORD with your own MySQL password
+# config/db.properties is listed in .gitignore, so your real password is never pushed to GitHub.
+db.url=jdbc:mysql://localhost:3306/lifelink_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+db.user=root
+db.password=YOUR_MYSQL_PASSWORD
